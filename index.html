@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Help Nearby</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/awesomplete/1.1.5/awesomplete.min.css" />
+  <style>
+    :root {
+      --primary: #4361ee;
+      --primary-dark: #3a56d4;
+      --secondary: #3f37c9;
+      --accent: #4895ef;
+      --light: #f8f9fa;
+      --dark: #212529;
+      --gray: #6c757d;
+      --success: #4cc9f0;
+      --warning: #f72585;
+      --emergency: #ff4444;
+      --rating: #FFD700;
+      --bg-light: #f5f7ff;
+      --text-light: #212529;
+      --bg-dark: #1a1a2e;
+      --text-dark: #f8f9fa;
+      --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      --transition: all 0.3s ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--bg-light);
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+
+    body.dark-mode {
+      background-color: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      text-align: center;
+      padding: 2rem 1rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+
+    #darkModeToggle {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    #darkModeToggle:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .main-container {
+      display: flex;
+      min-height: calc(100vh - 160px);
+      max-width: 1200px;
+      margin: 2rem auto;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--card-shadow);
+    }
+
+    .dark-mode .main-container {
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+    }
+
+    .left-column {
+      width: 30%;
+      background: linear-gradient(145deg, #f0f2ff, #e6e9ff);
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dark-mode .left-column {
+      background: linear-gradient(145deg, #16213e, #0f3460);
+    }
+
+    .left-column h2 {
+      color: var(--primary);
+      margin-bottom: 1.5rem;
+      font-size: 1.5rem;
+      position: relative;
+      padding-bottom: 0.5rem;
+    }
+
+    .left-column h2::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 50px;
+      height: 3px;
+      background-color: var(--accent);
+    }
+
+    .left-column button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 1rem;
+      margin: 0.5rem 0;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      background-color: var(--primary);
+      color: white;
+    }
+
+    .left-column button:hover {
+      background-color: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .emergency-btn {
+      background-color: var(--emergency) !important;
+      margin-top: 20px !important;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+
+    .side-image {
+      margin-top: auto;
+      width: 100%;
+      border-radius: 8px;
+      object-fit: cover;
+      height: 250px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition);
+    }
+
+    .right-column {
+      width: 70%;
+      padding: 2rem;
+      background-color: white;
+    }
+
+    .dark-mode .right-column {
+      background-color: #1f2a4e;
+      color: var(--text-dark);
+    }
+
+    .right-column h1, .right-column h2 {
+      color: var(--primary);
+      margin-bottom: 1.5rem;
+    }
+
+    .right-column h1 {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--gray);
+      font-weight: 400;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    input, select, textarea {
+      padding: 0.8rem 1rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: var(--transition);
+      background-color: white;
+      color: var(--dark);
+    }
+
+    .dark-mode input, 
+    .dark-mode select,
+    .dark-mode textarea {
+      background-color: #2a3a6e;
+      border-color: #3a4a8e;
+      color: white;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+    }
+
+    form button {
+      padding: 0.8rem;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    form button:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .search-container {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .search-container input {
+      flex: 2;
+    }
+
+    .search-container select {
+      flex: 1;
+    }
+
+    .search-container button {
+      flex: 0.5;
+      padding: 0 1rem;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .search-container button:hover {
+      background-color: var(--primary-dark);
+    }
+
+    #orgList {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .result-card {
+      background-color: white;
+      border-radius: 10px;
+      padding: 1.5rem;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition);
+      border: 1px solid #eee;
+    }
+
+    .dark-mode .result-card {
+      background-color: #2a3a6e;
+      border-color: #3a4a8e;
+    }
+
+    .result-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .result-card h3 {
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .result-card p {
+      margin: 0.5rem 0;
+      color: var(--gray);
+    }
+
+    .dark-mode .result-card p {
+      color: #b8c1ec;
+    }
+
+    .result-card strong {
+      color: var(--dark);
+    }
+
+    .dark-mode .result-card strong {
+      color: white;
+    }
+
+    .result-card .rating {
+      color: var(--rating);
+      font-size: 0.9em;
+    }
+
+    .result-card .actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    .result-card button {
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      flex: 1;
+    }
+
+    .result-card .donate-btn {
+      background-color: var(--success);
+      color: white;
+    }
+
+    .result-card .volunteer-btn {
+      background-color: var(--accent);
+      color: white;
+    }
+
+    .result-card button:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    #map {
+      height: 300px;
+      margin-bottom: 1rem;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .map-toggle {
+      margin-bottom: 1rem;
+    }
+
+    /* Modal for donation */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(5px);
+      transition: var(--transition);
+    }
+
+    .modal-content {
+      background-color: white;
+      margin: 10% auto;
+      padding: 2rem;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      position: relative;
+      animation: modalFadeIn 0.3s ease-out;
+    }
+
+    .dark-mode .modal-content {
+      background-color: #2a3a6e;
+    }
+
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .modal-content h2 {
+      color: var(--primary);
+      margin-bottom: 1rem;
+    }
+
+    .modal-content p {
+      margin-bottom: 1rem;
+    }
+
+    .modal-content input {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      margin: 1rem 0;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .modal-content button {
+      width: 100%;
+      padding: 0.8rem;
+      background-color: var(--success);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .modal-content button:hover {
+      background-color: #3ab5db;
+    }
+
+    .close {
+      position: absolute;
+      top: 1rem;
+      right: 1.5rem;
+      font-size: 1.5rem;
+      color: var(--gray);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .close:hover {
+      color: var(--warning);
+    }
+
+    .demo-note {
+      font-size: 0.8rem;
+      margin-top: 1rem;
+      color: var(--gray);
+      text-align: center;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      background-color: var(--dark);
+      color: white;
+      font-size: 0.9rem;
+    }
+
+    /* Accessibility */
+    button:focus, input:focus, select:focus {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Responsive design */
+    @media (max-width: 768px) {
+      .main-container {
+        flex-direction: column;
+        margin: 0;
+        border-radius: 0;
+      }
+
+      .left-column, .right-column {
+        width: 100%;
+      }
+
+      .left-column {
+        order: 1;
+      }
+
+      #orgList {
+        grid-template-columns: 1fr;
+      }
+
+      .search-container {
+        flex-direction: column;
+      }
+
+      header h1 {
+        font-size: 2rem;
+      }
+
+      #darkModeToggle {
+        position: static;
+        margin-top: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Help Nearby</h1>
+    <p>Connecting people to NGOs, shelters, and donation centers</p>
+    <button id="darkModeToggle">🌙 Dark Mode</button>
+  </header>
+
+  <div class="main-container">
+    <!-- Left Column -->
+    <div class="left-column">
+      <h2>Choose Role</h2>
+      <button onclick="showAdmin()">👩‍💼 Admin Portal</button>
+      <button onclick="showUser()">🙋‍♂️ User Portal</button>
+      <button class="emergency-btn" onclick="showEmergencyOptions()">
+        🚨 Need Immediate Help?
+      </button>
+
+      <!-- Optional image -->
+      <img src="https://images.unsplash.com/photo-1521791136064-7986c2920216?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80" 
+           alt="Community helping hands" class="side-image" />
+    </div>
+
+    <!-- Right Column -->
+    <div class="right-column" id="rightColumn">
+      <h1>Please select a role to begin.</h1>
+    </div>
+  </div>
+
+  <!-- Donation Modal -->
+  <div id="donationModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeDonateForm()">&times;</span>
+      <h2>Donate to <span id="donateOrgName"></span></h2>
+      <p>Enter donation amount (for demo only):</p>
+      <input type="number" id="donationAmount" placeholder="₹ Amount" />
+      <button onclick="submitDonation()">Proceed to Donate</button>
+      <p class="demo-note">
+        (This is a demo. No real money is involved.)
+      </p>
+    </div>
+  </div>
+
+  <!-- Volunteer Modal -->
+  <div id="volunteerModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeVolunteerForm()">&times;</span>
+      <h2>Volunteer for <span id="volunteerOrgName"></span></h2>
+      <form id="volunteerForm">
+        <input type="text" id="volunteerName" placeholder="Your Name" required>
+        <input type="email" id="volunteerEmail" placeholder="Email" required>
+        <textarea id="volunteerMessage" placeholder="Why do you want to volunteer?"></textarea>
+        <button type="submit">Submit Application</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <p>Made for SDG Goal 1: No Poverty | Help Nearby Initiative</p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/awesomplete/1.1.5/awesomplete.min.js"></script>
+  <script>
+    // Initialize IndexedDB
+    let db;
+    const request = indexedDB.open("HelpNearbyDB", 1);
+
+    request.onupgradeneeded = (event) => {
+      db = event.target.result;
+      if (!db.objectStoreNames.contains('organizations')) {
+        const store = db.createObjectStore("organizations", { keyPath: "id", autoIncrement: true });
+        store.createIndex("category", "category", { unique: false });
+        store.createIndex("location", "location", { unique: false });
+      }
+    };
+
+    request.onsuccess = (event) => {
+      db = event.target.result;
+      console.log("Database initialized");
+    };
+
+    request.onerror = (event) => {
+      console.error("Database error:", event.target.error);
+    };
+
+    // Dark Mode Toggle
+    document.getElementById("darkModeToggle").addEventListener("click", () => {
+      document.body.classList.toggle("dark-mode");
+      const isDark = document.body.classList.contains("dark-mode");
+      localStorage.setItem("darkMode", isDark);
+      document.getElementById("darkModeToggle").textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+    });
+
+    // Check for saved dark mode preference
+    if (localStorage.getItem("darkMode") === "true") {
+      document.body.classList.add("dark-mode");
+      document.getElementById("darkModeToggle").textContent = "☀️ Light Mode";
+    }
+
+    // Emergency Options
+    function showEmergencyOptions() {
+      const orgs = JSON.parse(localStorage.getItem("orgs")) || [];
+      const emergencyOrgs = orgs.filter(org => org.category === "shelter").slice(0, 3);
+      
+      let message = "Emergency Contacts:\n";
+      if (emergencyOrgs.length > 0) {
+        emergencyOrgs.forEach(org => {
+          message += `\n${org.name}: ${org.contact} (${org.location})`;
+        });
+      } else {
+        message += "\nNo emergency shelters registered yet.";
+      }
+      alert(message + "\n\nCall 112 for immediate assistance.");
+    }
+
+    // Admin Functions
+    function showAdmin() {
+      const container = document.getElementById("rightColumn");
+      container.innerHTML = `
+        <h2>Admin - Add Organization</h2>
+        <form id="orgForm">
+          <input type="text" id="orgName" placeholder="Organization Name" required>
+          <select id="orgCategory" required>
+            <option value="">Select Category</option>
+            <option value="food">Food</option>
+            <option value="clothes">Clothes</option>
+            <option value="shelter">Shelter</option>
+            <option value="medical">Medical</option>
+          </select>
+          <input type="text" id="orgLocation" placeholder="Location" required>
+          <input type="text" id="orgContact" placeholder="Contact Info" required>
+          <input type="number" id="orgRating" placeholder="Rating (1-5)" min="1" max="5">
+          <button type="submit">Add Organization</button>
+        </form>
+        <button onclick="exportData()" style="margin-top: 1rem;">📤 Export Data (CSV)</button>
+      `;
+
+      document.getElementById("orgForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const newOrg = {
+          name: document.getElementById("orgName").value,
+          category: document.getElementById("orgCategory").value,
+          location: document.getElementById("orgLocation").value,
+          contact: document.getElementById("orgContact").value,
+          rating: '★'.repeat(document.getElementById("orgRating").value || 1) + 
+                 '☆'.repeat(5 - (document.getElementById("orgRating").value || 1))
+        };
+
+        let orgs = JSON.parse(localStorage.getItem("orgs")) || [];
+        orgs.push(newOrg);
+        localStorage.setItem("orgs", JSON.stringify(orgs));
+
+        alert("Organization added successfully!");
+        e.target.reset();
+      });
+    }
+
+    // User Functions
+    function showUser() {
+      const container = document.getElementById("rightColumn");
+      container.innerHTML = `
+        <h2>User - Search Organizations</h2>
+        <div class="search-container">
+          <input type="text" id="searchLocation" placeholder="Search by location...">
+          <button onclick="getUserLocation()">📍 Use My Location</button>
+        </div>
+        <div class="search-container">
+          <select id="searchCategory">
+            <option value="all">All Categories</option>
+            <option value="food">Food</option>
+            <option value="clothes">Clothes</option>
+            <option value="shelter">Shelter</option>
+            <option value="medical">Medical</option>
+          </select>
+          <button onclick="filterOrgs()">🔍 Search</button>
+        </div>
+        <button onclick="toggleMapView()" class="map-toggle">🗺️ Show Map</button>
+        <div id="map"></div>
+        <div id="orgList"></div>
+      `;
+
+      // Initialize autocomplete
+      const orgs = JSON.parse(localStorage.getItem("orgs")) || [];
+      const locations = [...new Set(orgs.map(org => org.location))];
+      new Awesomplete(document.getElementById("searchLocation"), { list: locations });
+
+      displayOrgs(orgs);
+    }
+
+    function getUserLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const { latitude, longitude } = position.coords;
+            // In a real app, you'd reverse geocode to get an address
+            document.getElementById("searchLocation").value = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+          },
+          (error) => alert("Location access denied. Please enter manually.")
+        );
+      } else {
+        alert("Geolocation is not supported by your browser.");
+      }
+    }
+
+    let map;
+    function toggleMapView() {
+      const mapDiv = document.getElementById("map");
+      mapDiv.style.display = mapDiv.style.display === "none" ? "block" : "none";
+      
+      if (mapDiv.style.display === "block" && !map) {
+        map = L.map('map').setView([20.5937, 78.9629], 5); // Default to India
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Add markers for organizations
+        const orgs = JSON.parse(localStorage.getItem("orgs")) || [];
+        orgs.forEach(org => {
+          // Mock coordinates - in a real app, you'd geocode the address
+          const lat = 20.5937 + (Math.random() * 10 - 5);
+          const lng = 78.9629 + (Math.random() * 10 - 5);
+          L.marker([lat, lng])
+            .addTo(map)
+            .bindPopup(`<b>${org.name}</b><br>${org.location}`);
+        });
+      }
+    }
+
+    function filterOrgs() {
+      const location = document.getElementById("searchLocation").value.toLowerCase();
+      const category = document.getElementById("searchCategory").value;
+      const allOrgs = JSON.parse(localStorage.getItem("orgs")) || [];
+
+      const filtered = allOrgs.filter((org) => {
+        const matchesLocation = org.location.toLowerCase().includes(location);
+        const matchesCategory = category === "all" || org.category === category;
+        return matchesLocation && matchesCategory;
+      });
+
+      displayOrgs(filtered);
+    }
+
+    function displayOrgs(orgs) {
+      const list = document.getElementById("orgList");
+      list.innerHTML = "";
+
+      if (orgs.length === 0) {
+        list.innerHTML = "<p style='text-align: center; color: var(--gray);'>No organizations found. Try a different search.</p>";
+        return;
+      }
+
+      orgs.forEach((org) => {
+        const card = document.createElement("div");
+        card.className = "result-card";
+        card.innerHTML = `
+          <h3>${org.name} <span class="rating">${org.rating || '★☆☆☆☆'}</span></h3>
+          <p><strong>Category:</strong> ${org.category.charAt(0).toUpperCase() + org.category.slice(1)}</p>
+          <p><strong>Location:</strong> ${org.location}</p>
+          <p><strong>Contact:</strong> ${org.contact}</p>
+          <div class="actions">
+            <button class="donate-btn" onclick="openDonateForm('${org.name}')">💸 Donate</button>
+            <button class="volunteer-btn" onclick="openVolunteerForm('${org.name}')">🤝 Volunteer</button>
+          </div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    // Donation Modal
+    function openDonateForm(orgName) {
+      document.getElementById("donateOrgName").textContent = orgName;
+      document.getElementById("donationAmount").value = "";
+      document.getElementById("donationModal").style.display = "block";
+    }
+
+    function closeDonateForm() {
+      document.getElementById("donationModal").style.display = "none";
+    }
+
+    function submitDonation() {
+      const amount = document.getElementById("donationAmount").value;
+      if (!amount || amount <= 0) {
+        alert("Please enter a valid donation amount.");
+        return;
+      }
+      alert(`Thank you for your ₹${amount} donation to ${document.getElementById("donateOrgName").textContent}! (Demo only)`);
+      closeDonateForm();
+    }
+
+    // Volunteer Modal
+    function openVolunteerForm(orgName) {
+      document.getElementById("volunteerOrgName").textContent = orgName;
+      document.getElementById("volunteerForm").reset();
+      document.getElementById("volunteerModal").style.display = "block";
+    }
+
+    function closeVolunteerForm() {
+      document.getElementById("volunteerModal").style.display = "none";
+    }
+
+    document.getElementById("volunteerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("volunteerName").value;
+      const orgName = document.getElementById("volunteerOrgName").textContent;
+      alert(`Thank you, ${name}! Your volunteer application for ${orgName} has been submitted.`);
+      closeVolunteerForm();
+    });
+
+    // Data Export
+    function exportData() {
+      const orgs = JSON.parse(localStorage.getItem("orgs")) || [];
+      if (orgs.length === 0) {
+        alert("No data to export!");
+        return;
+      }
+
+      // Convert to CSV
+      const headers = Object.keys(orgs[0]);
+      const csv = [
+        headers.join(","),
+        ...orgs.map(row => headers.map(header => row[header]).join(","))
+      ].join("\n");
+
+      // Download
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "help_nearby_organizations.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    // Close modals when clicking outside
+    window.onclick = function(event) {
+      if (event.target.classList.contains('modal')) {
+        closeDonateForm();
+        closeVolunteerForm();
+      }
+    }
+  </script>
+</body>
+</html>
